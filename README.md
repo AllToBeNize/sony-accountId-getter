@@ -6,14 +6,13 @@
 - 不需要第三方查询网站
 - 不需要 NPSSO / Cookie
 - 密码只在索尼登录页输入，脚本看不到
-- 只依赖 Python 3 标准库，无需 pip 安装
+- **默认走 PowerShell，Windows 自带，零安装**；Python 版作为备选（仅标准库）
 
 ## 用法
 
-1. 装 Python 3（安装时勾选 `Add python.exe to PATH`）。
-2. 双击 `psn-id.cmd`。
-3. 弹出的浏览器窗口里登录你的 PSN 账号。
-4. 登录成功后脚本自动抓取跳转码并输出：
+1. 双击 `psn-id.cmd`（优先用系统自带的 PowerShell 5.1，找不到才退回 Python）。
+2. 弹出的浏览器窗口里登录你的 PSN 账号。
+3. 登录成功后脚本自动抓取跳转码并输出：
 
 ```
 numeric Account ID : 1234567890123456789
@@ -33,7 +32,8 @@ sony-accountId-getter/
 ├── psn-id.cmd              # 双击这里
 ├── psn-account-id.txt      # 运行后生成，已被 .gitignore 忽略
 └── Script/
-    ├── psn-id-auto.py
+    ├── psn-id.ps1          # 主入口：PowerShell 版，零依赖
+    ├── psn-id-auto.py      # 备选：Python 一键版
     ├── psn-id-history.py
     ├── psn-id.py
     ├── browser_locate.py
@@ -44,12 +44,13 @@ sony-accountId-getter/
 
 | 文件 | 说明 |
 |---|---|
-| `psn-id.cmd` | 双击入口，自动找 Python 并调用 `Script/` 下的脚本 |
-| `Script/psn-id-auto.py` | 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
+| `psn-id.cmd` | 双击入口：先试 PowerShell，失败才退回 Python |
+| `Script/psn-id.ps1` | **PowerShell 版**：零安装，逻辑与 Python 版一致；`-RedirectUrl` 可直接贴 URL，`-DryRun` 只打印浏览器与链接 |
+| `Script/psn-id-auto.py` | Python 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
 | `Script/psn-id-history.py` | 不启动浏览器，轮询 Edge/Chrome 历史库抓 `?code=`（适合浏览器已开着的情况） |
 | `Script/psn-id.py` | 最早版本：手动打开链接，脚本盯剪贴板 |
 | `Script/browser_locate.py` | 浏览器定位：注册表 `UserChoice` → `App Paths` → 环境变量展开的安装目录 / PATH |
-| `Script/check_env.py` | 环境自检 |
+| `Script/check_env.py` | Python 环境自检 |
 
 一键版不再写死浏览器路径：先读注册表 `UrlAssociations\...\UserChoice` 拿系统默认浏览器，是 Chromium 系（Edge / Chrome / Brave / Vivaldi）就直接用；否则依次查 `App Paths` 和环境变量展开出的安装目录，再不行就走手动模式。代码里没有出现任何 `C:\Users\...` 或盘符前缀。
 
@@ -63,14 +64,20 @@ python Script\psn-id-history.py --no-open
 
 ## 环境自检
 
-首次运行 `psn-id.cmd` 会先执行 `check_env.py`：
+PowerShell 路径（默认）不需要额外环境，脚本启动时会自己解析浏览器并打印；可以先干跑确认：
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File Script\psn-id.ps1 -DryRun
+```
+
+只有退回 Python 路径时，才会执行 `check_env.py`：
 
 | 检查项 | 失败时 |
 |---|---|
 | Python ≥ 3.8 | FAIL，中止 |
 | `urllib` / `sqlite3` / `base64` | FAIL，中止 |
 | `tkinter` | WARN，仅影响剪贴板兜底 |
-| Edge / Chrome 是否存在 | WARN，可改用手动开链接 |
+| Chromium 浏览器 | WARN，可改用手动开链接 |
 | 索尼登录端点连通性 | WARN，可能是网络/代理问题 |
 
 也可以单独运行：
