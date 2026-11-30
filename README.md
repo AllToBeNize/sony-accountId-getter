@@ -25,23 +25,38 @@ base64  Account ID : AbCdEfGhIjK=
 > Veyra / chiaki-ng 填 Base64 那串；PSPlay 填数字那串。
 > **必须使用 PS5 上当前登录的那个 PSN 账号**，否则配对会报 `CE-110032-7`。
 
+## 目录结构
+
+```
+sony-accountId-getter/
+├── README.md
+├── psn-id.cmd              # 双击这里
+├── psn-account-id.txt      # 运行后生成，已被 .gitignore 忽略
+└── Script/
+    ├── psn-id-auto.py
+    ├── psn-id-history.py
+    ├── psn-id.py
+    ├── browser_locate.py
+    └── check_env.py
+```
+
 ## 文件
 
 | 文件 | 说明 |
 |---|---|
-| `psn-id.cmd` | 双击入口，自动找 Python 并调用一键版 |
-| `psn-id-auto.py` | 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
-| `psn-id-history.py` | 不启动浏览器，轮询 Edge/Chrome 历史库抓 `?code=`（适合浏览器已开着的情况） |
-| `psn-id.py` | 最早版本：手动打开链接，脚本盯剪贴板 |
-| `browser_locate.py` | 浏览器定位：注册表 `UserChoice` → `App Paths` → 环境变量展开的安装目录 / PATH |
-| `check_env.py` | 环境自检 |
+| `psn-id.cmd` | 双击入口，自动找 Python 并调用 `Script/` 下的脚本 |
+| `Script/psn-id-auto.py` | 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
+| `Script/psn-id-history.py` | 不启动浏览器，轮询 Edge/Chrome 历史库抓 `?code=`（适合浏览器已开着的情况） |
+| `Script/psn-id.py` | 最早版本：手动打开链接，脚本盯剪贴板 |
+| `Script/browser_locate.py` | 浏览器定位：注册表 `UserChoice` → `App Paths` → 环境变量展开的安装目录 / PATH |
+| `Script/check_env.py` | 环境自检 |
 
 一键版不再写死浏览器路径：先读注册表 `UrlAssociations\...\UserChoice` 拿系统默认浏览器，是 Chromium 系（Edge / Chrome / Brave / Vivaldi）就直接用；否则依次查 `App Paths` 和环境变量展开出的安装目录，再不行就走手动模式。代码里没有出现任何 `C:\Users\...` 或盘符前缀。
 
 如果一键版失败（比如浏览器拒绝远程调试），用：
 
 ```
-python psn-id-history.py --no-open
+python Script\psn-id-history.py --no-open
 ```
 
 然后手动在浏览器里打开它打印的链接，登录后脚本会自动从历史记录里抓取。
@@ -61,7 +76,7 @@ python psn-id-history.py --no-open
 也可以单独运行：
 
 ```
-python check_env.py
+python Script\check_env.py
 ```
 
 每个 `.py` 入口另有 Python 版本守卫，直接运行也不会在旧版本上跑出莫名其妙的错误。
