@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+psn-account-id.txt
+.env
