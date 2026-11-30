@@ -30,9 +30,11 @@ base64  Account ID : AbCdEfGhIjK=
 | 文件 | 说明 |
 |---|---|
 | `psn-id.cmd` | 双击入口，自动找 Python 并调用一键版 |
-| `psn-id-auto.py` | 一键版：启动独立配置的 Edge/Chrome，通过 DevTools 抓跳转 URL |
+| `psn-id-auto.py` | 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
 | `psn-id-history.py` | 不启动浏览器，轮询 Edge/Chrome 历史库抓 `?code=`（适合浏览器已开着的情况） |
 | `psn-id.py` | 最早版本：手动打开链接，脚本盯剪贴板 |
+
+一键版不再写死浏览器路径：先读注册表 `UrlAssociations\...\UserChoice` 拿系统默认浏览器，是 Chromium 系（Edge / Chrome / Brave / Vivaldi）就直接用；否则依次查 `App Paths` 和常见安装位置，再不行就走手动模式。
 
 如果一键版失败（比如浏览器拒绝远程调试），用：
 
