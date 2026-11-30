@@ -92,6 +92,7 @@ CLIENT_SECRET = "mvaiZkRsAsI1IBkY"
 ## 注意
 
 - 非官方工具，与 Sony 无关；索尼改动接口后可能失效。
+- 换 token 时若遇到 `SSL handshake timeout`，多半是网络/代理抖动：脚本会自动重试 3 次；`code` 是一次性的，重试仍失败就重新登录拿新 code。
 - `psn-account-id.txt` 含个人账号标识，别提交到仓库或发给别人。
 - 只在自己信任的机器上运行，源码可自行审阅。
 - 不要在任何网站粘贴 NPSSO cookie —— 那等于交出账号控制权。

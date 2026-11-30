@@ -74,7 +74,7 @@ def basic_auth() -> str:
     return "Basic " + base64.b64encode(f"{CLIENT_ID}:{CLIENT_SECRET}".encode()).decode()
 
 
-def exchange(code: str):
+def _exchange_once(code: str):
     body = urllib.parse.urlencode(
         {"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT}
     ).encode()
@@ -86,16 +86,39 @@ def exchange(code: str):
             "Content-Type": "application/x-www-form-urlencoded",
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=45) as r:
         token_json = json.loads(r.read().decode("utf-8"))
     access = token_json["access_token"]
     req2 = urllib.request.Request(
         TOKEN_URL + "/" + urllib.parse.quote(access),
         headers={"Authorization": basic_auth()},
     )
-    with urllib.request.urlopen(req2, timeout=30) as r:
+    with urllib.request.urlopen(req2, timeout=45) as r:
         info = json.loads(r.read().decode("utf-8"))
     return token_json, info
+
+
+def exchange(code: str, attempts: int = 3):
+    """Exchange the code, retrying on transport errors (not on HTTP 400)."""
+    last = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return _exchange_once(code)
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "ignore")[:300]
+            if exc.code == 400:
+                raise RuntimeError(
+                    "索尼拒绝了这枚 code（HTTP 400）。它是一次性的，"
+                    "可能已过期或被用掉，需要重新登录拿新 code。\n" + detail
+                ) from None
+            last = exc
+            say(f"[!] attempt {attempt}/{attempts} failed: HTTP {exc.code}")
+        except Exception as exc:  # network / TLS hiccups
+            last = exc
+            say(f"[!] attempt {attempt}/{attempts} failed: {type(exc).__name__}: {exc}")
+        if attempt < attempts:
+            time.sleep(2 * attempt)
+    raise last
 
 
 def report(info: dict) -> str:
@@ -213,8 +236,10 @@ def main() -> int:
     say("[*] exchanging for token ...")
     try:
         token_json, info = exchange(code)
-    except urllib.error.HTTPError as e:
-        say(f"[!] token exchange failed: HTTP {e.code} {e.read().decode('utf-8', 'ignore')[:300]}")
+    except Exception as exc:
+        say(f"[!] token exchange failed: {exc}")
+        say("[!] 提示：这通常是网络抖动/代理不稳；code 只能用一次，")
+        say("    重试请重新运行脚本、重新登录拿一枚新 code。")
         return 1
     report(info)
     return 0
