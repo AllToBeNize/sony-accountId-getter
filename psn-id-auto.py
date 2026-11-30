@@ -24,6 +24,8 @@ import time
 import urllib.parse
 import urllib.request
 
+from browser_locate import find_chromium
+
 try:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -45,93 +47,9 @@ CODE_RE = re.compile(r"[?&]code=([A-Za-z0-9._~\-]+)")
 def say(*a):
     print(*a, flush=True)
 
-BROWSERS = [
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-]
-
-CHROMIUM_EXES = {"msedge.exe", "chrome.exe", "brave.exe", "vivaldi.exe"}
-
-
-def _parse_exe(cmdline: str):
-    """Extract the executable path from a shell open command."""
-    cmdline = (cmdline or "").strip()
-    if not cmdline:
-        return None
-    if cmdline.startswith('"'):
-        end = cmdline.find('"', 1)
-        if end > 0:
-            return os.path.expandvars(cmdline[1:end])
-        return None
-    return os.path.expandvars(cmdline.split(" ")[0])
-
-
-def default_browser_exe():
-    """Resolve the user's default browser from the registry.
-
-    Returns the executable path, or None if it cannot be resolved.
-    """
-    try:
-        import winreg
-    except ImportError:
-        return None
-
-    for scheme in ("https", "http"):
-        try:
-            key = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{}\UserChoice".format(scheme)
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
-                prog_id = winreg.QueryValueEx(k, "ProgId")[0]
-        except OSError:
-            continue
-        if not prog_id:
-            continue
-        try:
-            with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, prog_id + r"\shell\open\command") as k:
-                exe = _parse_exe(winreg.QueryValueEx(k, "")[0])
-        except OSError:
-            continue
-        if exe and os.path.exists(exe):
-            return exe
-    return None
-
-
-def _from_app_paths(name: str):
-    """Look up an installed browser through App Paths (no hardcoded drive)."""
-    try:
-        import winreg
-    except ImportError:
-        return None
-    for root in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
-        try:
-            with winreg.OpenKey(root, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths" + "\\" + name) as k:
-                exe = _parse_exe(winreg.QueryValueEx(k, "")[0])
-                if exe and os.path.exists(exe):
-                    return exe
-        except OSError:
-            continue
-    return None
-
-
 def find_browser():
-    """Prefer the system default browser, then any known Chromium browser.
-
-    Only Chromium-based browsers expose the DevTools endpoint we need.
-    """
-    exe = default_browser_exe()
-    if exe and os.path.basename(exe).lower() in CHROMIUM_EXES:
-        return exe
-
-    for name in ("msedge.exe", "chrome.exe"):
-        exe = _from_app_paths(name)
-        if exe:
-            return exe
-
-    for p in BROWSERS:
-        if os.path.exists(p):
-            return p
-    return None
+    """Return a Chromium-based browser executable, or None."""
+    return find_chromium()
 
 
 def build_login_url() -> str:

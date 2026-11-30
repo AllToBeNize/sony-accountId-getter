@@ -41,17 +41,18 @@ def main() -> int:
             add(mod, OK)
 
     # browser
-    browsers = [
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    ]
-    found = [os.path.basename(p) for p in browsers if os.path.exists(p)]
-    if found:
-        add("Browser", OK, ", ".join(sorted(set(found))))
-    else:
-        add("Browser", WARN, "Edge/Chrome not found (manual URL mode still works)")
+    try:
+        from browser_locate import default_browser_exe, find_chromium, is_chromium
+
+        default = default_browser_exe()
+        chosen = find_chromium()
+        if chosen:
+            tag = "default" if is_chromium(default) and os.path.normcase(chosen) == os.path.normcase(default) else "fallback"
+            add("Browser", OK, "{} ({})".format(os.path.basename(chosen), tag))
+        else:
+            add("Browser", WARN, "no Chromium browser found (manual URL mode still works)")
+    except Exception as exc:  # noqa: BLE001 - report, never crash the check
+        add("Browser", WARN, "probe failed: {}".format(exc))
 
     # network
     url = "https://auth.api.sonyentertainmentnetwork.com/2.0/oauth/authorize"

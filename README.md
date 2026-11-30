@@ -33,8 +33,10 @@ base64  Account ID : AbCdEfGhIjK=
 | `psn-id-auto.py` | 一键版：用**系统默认浏览器**（Chromium 系）开独立配置窗口，通过 DevTools 抓跳转 URL |
 | `psn-id-history.py` | 不启动浏览器，轮询 Edge/Chrome 历史库抓 `?code=`（适合浏览器已开着的情况） |
 | `psn-id.py` | 最早版本：手动打开链接，脚本盯剪贴板 |
+| `browser_locate.py` | 浏览器定位：注册表 `UserChoice` → `App Paths` → 环境变量展开的安装目录 / PATH |
+| `check_env.py` | 环境自检 |
 
-一键版不再写死浏览器路径：先读注册表 `UrlAssociations\...\UserChoice` 拿系统默认浏览器，是 Chromium 系（Edge / Chrome / Brave / Vivaldi）就直接用；否则依次查 `App Paths` 和常见安装位置，再不行就走手动模式。
+一键版不再写死浏览器路径：先读注册表 `UrlAssociations\...\UserChoice` 拿系统默认浏览器，是 Chromium 系（Edge / Chrome / Brave / Vivaldi）就直接用；否则依次查 `App Paths` 和环境变量展开出的安装目录，再不行就走手动模式。代码里没有出现任何 `C:\Users\...` 或盘符前缀。
 
 如果一键版失败（比如浏览器拒绝远程调试），用：
 
@@ -63,6 +65,22 @@ python check_env.py
 ```
 
 每个 `.py` 入口另有 Python 版本守卫，直接运行也不会在旧版本上跑出莫名其妙的错误。
+
+## 关于 CLIENT_ID / CLIENT_SECRET
+
+```python
+CLIENT_ID = "ba495a24-818c-472b-b12d-ff231c1b5745"
+CLIENT_SECRET = "mvaiZkRsAsI1IBkY"
+```
+
+这两个是**索尼 Remote Play 官方 Windows 客户端**在 OAuth 里的应用身份：
+
+- `CLIENT_ID` 标明请求来自哪个应用，`CLIENT_SECRET` 在换 token 时做 HTTP Basic 认证；
+- 配套的 `redirect_uri`（`https://remoteplay.dl.playstation.net/remoteplay/redirect`）与 `scope`（`psn:clientapp`）也是同一组注册值，必须完全匹配。
+
+它们**不是**作者的账号凭据，也**不是**密码或 NPSSO。原生客户端无法真正保密，这组值早已随客户端二进制公开，[chiaki-ng](https://github.com/chiaki-ng/chiaki-ng) 的 `scripts/psn-account-id.py` 使用的是同一组。持有它们只能发起登录请求，仍然需要你本人在索尼页面登录才能换到 `code`。
+
+风险只有一个：索尼若轮换密钥，本项目（以及所有同类工具）会同时失效。它们归索尼所有，本项目仅作互操作性引用。
 
 ## 实现原理
 
